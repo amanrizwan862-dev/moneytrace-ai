@@ -1,0 +1,141 @@
+{
+  "source": "https://www.kaggle.com/api/v1/datasets/download/ealtman2019/ibm-transactions-for-anti-money-laundering-aml/HI-Small_Trans.csv",
+  "license": "CDLA-Sharing-1.0",
+  "cohort": "quarter",
+  "source_range_start_byte": 118916070,
+  "source_size_bytes": 475664283,
+  "prefix_sha256": "cc4b93441c9f40195f84f5ba170753d72d159fb3c872669b99b34d3c08293a68",
+  "source_rows": 45000,
+  "analyzed_rows": 45000,
+  "excluded_reasons": {},
+  "labeled_positive": 22,
+  "window_start_utc_assumed": "2022-09-02T03:30:00+00:00",
+  "window_end_utc_assumed": "2022-09-05T14:32:00+00:00",
+  "configuration": {
+    "seed": 42,
+    "contamination": 0.05,
+    "medium_threshold": 30,
+    "high_threshold": 70,
+    "ml_weight": 0.45,
+    "graph_weight": 0.68,
+    "rule_weight": 0.58,
+    "burst_count": 6,
+    "burst_minutes": 15,
+    "repetition_count": 3,
+    "repetition_tolerance": 0.1,
+    "repetition_hours": 24,
+    "rapid_minutes": 60,
+    "rapid_amount_tolerance": 0.25,
+    "cycle_hours": 48,
+    "connectivity_minimum": 8,
+    "unusual_z": 3.0
+  },
+  "operational_method_counts": {
+    "rules": 4418,
+    "isolation_forest": 2250,
+    "graph": 4459,
+    "hybrid": 5241
+  },
+  "evaluation": {
+    "available": true,
+    "training_rows": 31972,
+    "holdout_rows": 13028,
+    "labeled_holdout_rows": 13028,
+    "cutoff": "2022-09-02T04:45:00+00:00",
+    "methods": {
+      "rules": {
+        "confusion_matrix": [
+          [
+            11604,
+            1413
+          ],
+          [
+            11,
+            0
+          ]
+        ],
+        "accuracy": 0.8906969603929997,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.1085503572251671,
+        "false_negative_rate": 1.0
+      },
+      "isolation_forest": {
+        "confusion_matrix": [
+          [
+            11683,
+            1334
+          ],
+          [
+            11,
+            0
+          ]
+        ],
+        "accuracy": 0.8967608228431072,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.10248137051547976,
+        "false_negative_rate": 1.0
+      },
+      "graph": {
+        "confusion_matrix": [
+          [
+            11595,
+            1422
+          ],
+          [
+            8,
+            3
+          ]
+        ],
+        "accuracy": 0.8902364138778016,
+        "precision": 0.002105263157894737,
+        "recall": 0.2727272727272727,
+        "f1": 0.004178272980501393,
+        "false_positive_rate": 0.10924176077437198,
+        "false_negative_rate": 0.7272727272727273
+      },
+      "hybrid": {
+        "confusion_matrix": [
+          [
+            11272,
+            1745
+          ],
+          [
+            8,
+            3
+          ]
+        ],
+        "accuracy": 0.8654436598096408,
+        "precision": 0.0017162471395881006,
+        "recall": 0.2727272727272727,
+        "f1": 0.0034110289937464467,
+        "false_positive_rate": 0.13405546592916956,
+        "false_negative_rate": 0.7272727272727273
+      },
+      "random_forest": {
+        "confusion_matrix": [
+          [
+            13013,
+            4
+          ],
+          [
+            11,
+            0
+          ]
+        ],
+        "accuracy": 0.9988486337120049,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.00030729046631328263,
+        "false_negative_rate": 1.0
+      }
+    },
+    "models": {
+      "random_forest": "evaluated"
+    }
+  }
+}

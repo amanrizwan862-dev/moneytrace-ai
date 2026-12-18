@@ -1,0 +1,250 @@
+{
+  "source": "https://www.kaggle.com/api/v1/datasets/download/ealtman2019/ibm-transactions-for-anti-money-laundering-aml/HI-Small_Trans.csv",
+  "source_license": "CDLA-Sharing-1.0",
+  "development_source_sha256": "cc4b93441c9f40195f84f5ba170753d72d159fb3c872669b99b34d3c08293a68",
+  "unseen_source_sha256": "c57aab2ef7f414f7bdea60b815301c63f9f908bdd37a084f3400d0dcaafb1048",
+  "unseen_source_range_start_byte": 237832141,
+  "development_cutoff_utc_assumed": "2022-09-02T04:44:00+00:00",
+  "development_rows": 31972,
+  "validation_rows": 9094,
+  "validation_positives": 2,
+  "candidate_thresholds": [
+    30,
+    35,
+    40,
+    45,
+    50,
+    54,
+    59,
+    65,
+    70
+  ],
+  "selection_rule": "Selected on the earlier validation interval by retaining default true positives and minimizing false positives.",
+  "default_threshold": 30,
+  "validation_selected_threshold": 65,
+  "validation_metrics": {
+    "30": {
+      "confusion_matrix": [
+        [
+          8012,
+          1080
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "accuracy": 0.881130415658676,
+      "precision": 0.0009250693802035153,
+      "recall": 0.5,
+      "f1": 0.0018467220683287165,
+      "false_positive_rate": 0.11878574571051474,
+      "false_negative_rate": 0.5
+    },
+    "35": {
+      "confusion_matrix": [
+        [
+          8058,
+          1034
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "accuracy": 0.8861886958434132,
+      "precision": 0.000966183574879227,
+      "recall": 0.5,
+      "f1": 0.0019286403085824494,
+      "false_positive_rate": 0.11372635283765949,
+      "false_negative_rate": 0.5
+    },
+    "40": {
+      "confusion_matrix": [
+        [
+          8176,
+          916
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "accuracy": 0.8991642841433912,
+      "precision": 0.0010905125408942203,
+      "recall": 0.5,
+      "f1": 0.002176278563656148,
+      "false_positive_rate": 0.1007479102507699,
+      "false_negative_rate": 0.5
+    },
+    "45": {
+      "confusion_matrix": [
+        [
+          8189,
+          903
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "accuracy": 0.900593798108643,
+      "precision": 0.0011061946902654867,
+      "recall": 0.5,
+      "f1": 0.002207505518763797,
+      "false_positive_rate": 0.09931808183018039,
+      "false_negative_rate": 0.5
+    },
+    "50": {
+      "confusion_matrix": [
+        [
+          8247,
+          845
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "accuracy": 0.9069716296459204,
+      "precision": 0.001182033096926714,
+      "recall": 0.5,
+      "f1": 0.0023584905660377358,
+      "false_positive_rate": 0.0929388473383194,
+      "false_negative_rate": 0.5
+    },
+    "54": {
+      "confusion_matrix": [
+        [
+          8247,
+          845
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "accuracy": 0.9069716296459204,
+      "precision": 0.001182033096926714,
+      "recall": 0.5,
+      "f1": 0.0023584905660377358,
+      "false_positive_rate": 0.0929388473383194,
+      "false_negative_rate": 0.5
+    },
+    "59": {
+      "confusion_matrix": [
+        [
+          8247,
+          845
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "accuracy": 0.9069716296459204,
+      "precision": 0.001182033096926714,
+      "recall": 0.5,
+      "f1": 0.0023584905660377358,
+      "false_positive_rate": 0.0929388473383194,
+      "false_negative_rate": 0.5
+    },
+    "65": {
+      "confusion_matrix": [
+        [
+          8248,
+          844
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "accuracy": 0.907081592258632,
+      "precision": 0.001183431952662722,
+      "recall": 0.5,
+      "f1": 0.0023612750885478157,
+      "false_positive_rate": 0.09282886053673559,
+      "false_negative_rate": 0.5
+    },
+    "70": {
+      "confusion_matrix": [
+        [
+          8267,
+          825
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "accuracy": 0.9090609192874423,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "false_positive_rate": 0.09073911130664321,
+      "false_negative_rate": 1.0
+    }
+  },
+  "unseen_source_rows": 45000,
+  "unseen_parse_exclusions": {},
+  "unseen_rows_excluded_by_time": 0,
+  "holdout_rows": 45000,
+  "holdout_positives": 21,
+  "holdout_metrics": {
+    "default_hybrid": {
+      "confusion_matrix": [
+        [
+          38152,
+          6827
+        ],
+        [
+          15,
+          6
+        ]
+      ],
+      "accuracy": 0.8479555555555556,
+      "precision": 0.0008780916142250841,
+      "recall": 0.2857142857142857,
+      "f1": 0.0017508024511234317,
+      "false_positive_rate": 0.15178194268436382,
+      "false_negative_rate": 0.7142857142857143
+    },
+    "validation_selected_hybrid": {
+      "confusion_matrix": [
+        [
+          39995,
+          4984
+        ],
+        [
+          18,
+          3
+        ]
+      ],
+      "accuracy": 0.8888444444444444,
+      "precision": 0.00060156406657309,
+      "recall": 0.14285714285714285,
+      "f1": 0.0011980830670926517,
+      "false_positive_rate": 0.11080726561284154,
+      "false_negative_rate": 0.8571428571428571
+    },
+    "graph_only": {
+      "confusion_matrix": [
+        [
+          39658,
+          5321
+        ],
+        [
+          16,
+          5
+        ]
+      ],
+      "accuracy": 0.8814,
+      "precision": 0.000938790837401427,
+      "recall": 0.23809523809523808,
+      "f1": 0.0018702075930428278,
+      "false_positive_rate": 0.11829965094822029,
+      "false_negative_rate": 0.7619047619047619
+    }
+  }
+}

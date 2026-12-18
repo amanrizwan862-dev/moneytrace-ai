@@ -1,0 +1,43 @@
+{
+  "source": "https://www.kaggle.com/api/v1/datasets/download/ealtman2019/ibm-transactions-for-anti-money-laundering-aml/HI-Small_Trans.csv",
+  "license": "CDLA-Sharing-1.0",
+  "cohort": "prefix",
+  "source_range_start_byte": 0,
+  "source_size_bytes": 475664283,
+  "prefix_sha256": "1b26ba2879abc1c509899390d43caa812d9bfe5e25e15fc97bc202e8d71694d9",
+  "source_rows": 45000,
+  "analyzed_rows": 45000,
+  "excluded_reasons": {},
+  "labeled_positive": 2,
+  "window_start_utc_assumed": "2022-09-01T00:00:00+00:00",
+  "window_end_utc_assumed": "2022-09-01T00:29:00+00:00",
+  "configuration": {
+    "seed": 42,
+    "contamination": 0.05,
+    "medium_threshold": 30,
+    "high_threshold": 70,
+    "ml_weight": 0.45,
+    "graph_weight": 0.68,
+    "rule_weight": 0.58,
+    "burst_count": 6,
+    "burst_minutes": 15,
+    "repetition_count": 3,
+    "repetition_tolerance": 0.1,
+    "repetition_hours": 24,
+    "rapid_minutes": 60,
+    "rapid_amount_tolerance": 0.25,
+    "cycle_hours": 48,
+    "connectivity_minimum": 8,
+    "unusual_z": 3.0
+  },
+  "operational_method_counts": {
+    "rules": 1013,
+    "isolation_forest": 2250,
+    "graph": 830,
+    "hybrid": 2382
+  },
+  "evaluation": {
+    "available": false,
+    "reason": "The later test period needs at least two mapped labels from each class."
+  }
+}

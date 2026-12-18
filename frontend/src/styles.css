@@ -1,0 +1,51 @@
+@import "tailwindcss";
+:root {
+  font-family: system-ui, sans-serif;
+  color: #f5f7fa;
+  background: #080f1e;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.centered {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+.panel {
+  width: min(100%, 28rem);
+  padding: clamp(1.25rem, 5vw, 2rem);
+  background: #111d32;
+  border: 1px solid #2a3953;
+  border-radius: 1rem;
+}
+.brand { margin: 0; color: #47d8c6; font-weight: 700; }
+h1 { margin: .5rem 0 1.25rem; }
+form { display: grid; gap: .65rem; }
+label { font-size: .95rem; }
+input, button { font: inherit; }
+input:not([type=checkbox]) {
+  padding: .7rem;
+  min-width: 0;
+  width: 100%;
+  color: inherit;
+  background: #080f1e;
+  border: 1px solid #41516e;
+  border-radius: .5rem;
+}
+button {
+  padding: .65rem .85rem;
+  border: 1px solid transparent;
+  border-radius: .5rem;
+  background: #1959d2;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 600;
+}
+button.secondary { background: #243654; font-size: .8rem; }
+button:disabled { opacity: .7; cursor: wait; }
+:focus-visible { outline: 2px solid #47d8c6; outline-offset: 2px; }
+.password-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; }
+.checkbox { display: flex; gap: .35rem; align-items: center; margin-block: .45rem; }
+.error { color: #ffadad; margin: .3rem 0; }

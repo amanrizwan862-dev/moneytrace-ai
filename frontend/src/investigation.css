@@ -1,0 +1,47 @@
+.investigation-grid { display: grid; grid-template-columns: minmax(245px, 325px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.investigation-tools, .investigation-content { min-width: 0; display: grid; gap: 12px; }
+.investigation-empty {
+  min-height: 370px; display: grid; grid-auto-rows: min-content; align-content: center; justify-items: center; gap: 9px;
+  padding: 24px; text-align: center; border: 1px solid var(--workspace-line); border-radius: 9px; background-color: #0a1527;
+  background-image: linear-gradient(#20325355 1px, transparent 1px), linear-gradient(90deg, #20325355 1px, transparent 1px);
+  background-size: 100% 38px, 48px 100%;
+}
+.investigation-empty svg, .case-connections svg { color: var(--workspace-teal); }
+.investigation-empty p, .agent-details, .case-evidence .dataset-muted, .case-answer small { color: var(--workspace-muted); font-size: 12px; }
+.agent-timeline { display: grid; gap: 7px; }
+.agent-timeline li { padding: 8px; background: #0a1527; border: 1px solid #24364f; border-radius: 7px; }
+.agent-timeline p { color: var(--workspace-muted); margin-top: 5px; font-size: 12px; }
+.agent-stage-label, .agent-details div { display: flex; justify-content: space-between; align-items: start; gap: 7px; }
+.agent-stage-label { font-size: 12px; }
+.agent-stage-label span, .agent-list small { text-transform: capitalize; }
+.stage-completed { color: #85ead1 !important; }
+.stage-queued, .stage-running { color: #ffd68d !important; }
+.stage-failed { color: #ffacba !important; }
+.stage-skipped { color: var(--workspace-muted) !important; }
+.agent-details { margin-top: 4px; }
+.agent-details dt { text-transform: capitalize; }
+.investigation-form select { color: inherit; background: #0a1527; border: 1px solid #41516e; border-radius: 6px; padding: 7px; width: 100%; }
+.investigation-form label, .case-question label { font-size: 12px; color: var(--workspace-muted); }
+.case-list { display: grid; gap: 6px; }
+.case-list button { width: 100%; justify-content: space-between; text-align: left; white-space: normal; word-break: break-word; }
+.case-list button[aria-pressed="true"] { border-color: #4b9a9b; background: #15343e; }
+.case-list small { display: block; color: var(--workspace-muted); text-transform: capitalize; }
+.case-summary header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px; }
+.case-summary header h2 { margin-bottom: 3px; }
+.case-summary > p, .case-connections p, .case-evidence p, .case-answer p { overflow-wrap: anywhere; font-size: 13px; margin-top: 6px; }
+.case-summary .risk-pill { display: inline-flex; gap: 5px; align-items: center; }
+.case-interpretation { margin-top: 10px; padding: 9px; border: 1px solid #32515a; border-radius: 7px; background: #0c202e; }
+.case-interpretation h3, .case-evidence h3 { font-size: 13px; font-weight: 650; }
+.case-interpretation li { font-size: 12px; margin-top: 4px; }
+.case-interpretation li strong, .case-evidence h3 span { color: #ffcf86; margin-right: 6px; }
+.case-evidence { display: grid; gap: 7px; }
+.case-evidence li { padding: 8px; border: 1px solid #26354c; border-radius: 6px; background: #0a1527; }
+.case-evidence .dataset-muted { margin-bottom: 0; }
+.case-connections { display: flex; align-items: flex-start; gap: 7px; margin-bottom: 8px; }
+.case-connections p { margin: 0; }
+.case-connections svg { flex: 0 0 17px; }
+.case-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
+.case-question { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.case-question label { grid-column: 1 / -1; }
+.case-answer { margin-top: 8px; padding: 9px; border: 1px solid #32515a; border-radius: 7px; background: #0c202e; }
+@media (max-width: 780px) { .investigation-grid { grid-template-columns: minmax(0, 1fr); } }

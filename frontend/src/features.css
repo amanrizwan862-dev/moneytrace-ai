@@ -1,0 +1,30 @@
+.workspace-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 0 0 12px; }
+.workspace-filters label, .workspace-field { display: grid; gap: 4px; color: var(--workspace-muted); font-size: 12px; min-width: min(135px, 100%); }
+.workspace-filters .checkbox { display: flex; align-items: center; align-self: end; min-height: 36px; }
+.workspace-filters input:not([type=checkbox]), .workspace-filters select, .workspace-field select {
+  min-width: 0; max-width: 100%; padding: 7px; border: 1px solid #41516e; border-radius: 6px; background: #0a1527; color: #e5edf8;
+}
+.network-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(215px, 1fr); gap: 12px; }
+.network-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.network-panel { min-width: 0; }
+.network-canvas { position: relative; width: 100%; height: min(60vh, 660px); min-height: 330px; border: 1px solid #20314a; border-radius: 7px; background: #0a1527 radial-gradient(#233955 1px, transparent 1px) 0 0 / 22px 22px; overflow: hidden; }
+.network-details { min-width: 0; display: grid; gap: 12px; align-content: start; }
+.network-selected { margin: 12px 0 3px; overflow-wrap: anywhere; }
+.network-selected p { color: var(--workspace-muted); margin-bottom: 6px; font-size: 13px; }
+.chart-frame { height: 210px; width: 100%; min-width: 0; }
+.chart-tool { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.chart-tool .workspace-field { margin-bottom: 8px; }
+.explorer-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.account-volumes { margin: 5px 0; color: var(--workspace-muted); font-size: 12px; }
+.account-volumes li { padding: 3px 0; }
+@media (max-width: 800px) { .network-layout { grid-template-columns: minmax(0, 1fr); } }
+
+.risk-chart { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(80px, 0.55fr); align-items: center; gap: 10px; }
+.chart-risk-legend { display: grid; gap: 6px; font-size: 12px; }
+.chart-risk-legend div { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+.chart-risk-legend dt { display: flex; gap: 5px; align-items: center; text-transform: capitalize; }
+.chart-risk-legend dt span { width: 8px; height: 8px; display: inline-block; border-radius: 3px; }
+
+.demo-launcher { display: grid; gap: 4px; justify-items: start; }
+.demo-launcher > .error { max-width: 19rem; font-size: 12px; }
+.demo-tag { display: inline-block; margin-inline-start: 6px; padding: 2px 7px; border-radius: 5px; color: #baf3e7; background: #174954; font-size: 11px; white-space: nowrap; }
