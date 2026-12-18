@@ -20,7 +20,7 @@ test('runs the selected synthetic dataset and shows scores, evidence and measure
   await expect(entry).toContainText('Selected')
   await nav.getByRole('link', { name: 'Overview' }).click()
   await page.getByRole('button', { name: 'Run analysis', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Recent alerts' })).toBeVisible({ timeout: 25_000 })
+  await expect(page.getByRole('region', { name: 'Dataset status' })).toContainText('Analysis complete', { timeout: 25_000 })
   await expect(page.getByRole('button', { name: 'Run analysis again' })).toBeEnabled()
   await expect(page.getByRole('heading', { name: 'Volume by currency' })).toBeVisible()
   await page.reload()
