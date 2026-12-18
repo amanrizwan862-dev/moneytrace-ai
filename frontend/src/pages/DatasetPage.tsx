@@ -164,7 +164,7 @@ export default function DatasetPage({ publicDemo = false }: { publicDemo?: boole
       <div className="workspace-title">
         <div><h1>{publicDemo ? 'Demo dataset' : 'Dataset Upload Center'}</h1>
           <p>{publicDemo ? 'Review the bundled synthetic transactions and import quality.' : 'Import transaction files, map their columns, and verify data quality.'}</p></div>
-        {!publicDemo && <DemoLauncher onReady={() => navigate('/')} />}
+        <DemoLauncher onReady={() => navigate('/')} publicDemo={publicDemo} />
       </div>
       {error && <p role="alert" className="dataset-feedback error">{error}</p>}
       <SuccessToast message={notice} onDismiss={() => setNotice('')} />

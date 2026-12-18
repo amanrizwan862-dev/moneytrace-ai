@@ -122,8 +122,8 @@ export interface ResultsPage<T> {
   total: number
 }
 
-async function request<T>(id: string, path: string, method = 'GET'): Promise<T> {
-  const response = await fetch('/api/analysis/' + id + path, { method, credentials: 'same-origin', cache: 'no-store' })
+async function requestPath<T>(path: string, method = 'GET'): Promise<T> {
+  const response = await fetch(path, { method, credentials: 'same-origin', cache: 'no-store' })
     .catch(() => { throw new Error('The analysis server is unreachable.') })
   if (!response.ok) {
     const body = await response.json().catch(() => null)
@@ -132,6 +132,11 @@ async function request<T>(id: string, path: string, method = 'GET'): Promise<T> 
   return response.json()
 }
 
+function request<T>(id: string, path: string, method = 'GET'): Promise<T> {
+  return requestPath<T>('/api/analysis/' + id + path, method)
+}
+
+export const runPublicDemoAnalysis = () => requestPath<AnalysisSummary>('/api/public-demo/run', 'POST')
 export const startAnalysis = (id: string) => request<AnalysisRun>(id, '/run', 'POST')
 export const getAnalysisStatus = (id: string) => request<AnalysisRun | null>(id, '/status')
 export const getAnalysisResult = (id: string) => request<AnalysisResult | null>(id, '/results')

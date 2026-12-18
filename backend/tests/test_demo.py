@@ -74,3 +74,32 @@ def test_interrupted_run_can_be_replaced_and_preserves_its_stage_history(client)
         assert session.get(AnalysisRun, old_id).status == "failed"
         assert session.get(AgentExecution, (old_id, "data_processing")).status == "failed"
         assert session.get(AgentExecution, (old_id, "anomaly_detection")).status == "skipped"
+
+
+def test_public_demo_recomputes_only_the_bundled_sample():
+    from fastapi.testclient import TestClient
+
+    from app.public_demo import create_public_demo
+
+    with TestClient(create_public_demo()) as demo:
+        current = demo.get("/api/auth/me")
+        assert current.json()["public_demo"]
+        assert "set-cookie" not in current.headers
+
+        library = demo.get("/api/datasets").json()
+        assert len(library["items"]) == 1 and library["items"][0]["is_demo"]
+        dataset = library["selected_id"]
+        results = f"/api/analysis/{dataset}/results"
+        saved = demo.get(results).json()
+
+        response = demo.post("/api/public-demo/run")
+        assert response.status_code == 200, response.text
+        summary = response.json()
+        assert summary["total_transactions"] == 138
+        assert summary["isolation_forest"]["available"]
+        assert summary["method_counts"] == saved["summary"]["method_counts"]
+        assert summary["investigation_summary"] == saved["summary"]["investigation_summary"]
+        assert demo.get(results).json() == saved
+
+        assert demo.post(f"/api/analysis/{dataset}/run").status_code == 405
+        assert demo.post("/api/datasets/upload").status_code == 405

@@ -10,18 +10,20 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import NullPool
 
+from app.analysis.contracts import DetectionConfig
 from app.api.routes.agents import router as agents_router
-from app.api.routes.analysis import router as analysis_router
+from app.api.routes.analysis import latest, router as analysis_router
 from app.api.routes.auth import current_user, database
-from app.api.routes.datasets import router as datasets_router
+from app.api.routes.datasets import DEMO_KEY, router as datasets_router
 from app.api.routes.reports import router as reports_router
 from app.api.routes.workspace import router as workspace_router
 from app.core.config import PROJECT_ROOT, Settings
-from app.database.models import User
+from app.database.models import Dataset, User
 
 
 SNAPSHOT = PROJECT_ROOT / "deploy" / "public-demo.sqlite3"
 GUEST_EMAIL = "public-reviewer@moneytrace-demo.org"
+RUN_PATH = "/api/public-demo/run"
 
 
 def create_public_demo(snapshot: Path = SNAPSHOT) -> FastAPI:
@@ -51,7 +53,8 @@ def create_public_demo(snapshot: Path = SNAPSHOT) -> FastAPI:
 
     @app.middleware("http")
     async def readonly(request: Request, call_next):
-        if request.method not in {"GET", "HEAD"}:
+        is_demo_run = request.method == "POST" and request.url.path == RUN_PATH
+        if request.method not in {"GET", "HEAD"} and not is_demo_run:
             return JSONResponse({"detail": "The public demo is read-only."}, status_code=405,
                                 headers={"Allow": "GET, HEAD"})
         return await call_next(request)
@@ -63,6 +66,28 @@ def create_public_demo(snapshot: Path = SNAPSHOT) -> FastAPI:
     @app.get("/api/health")
     def health():
         return {"status": "ok", "mode": "public-demo"}
+
+    @app.post(RUN_PATH)
+    def run_demo(user: User = Depends(current_user), session: Session = Depends(database)):
+        from app.agents.pipeline import (
+            AnomalyDetectionAgent, DataProcessingAgent, GraphAnalysisAgent, InvestigationAgent,
+            PatternDetectionAgent, RiskAssessmentAgent,
+        )
+
+        dataset = session.scalar(select(Dataset).where(
+            Dataset.owner_id == user.id, Dataset.demo_key == DEMO_KEY, Dataset.status == "ready",
+        ))
+        saved = latest(session, dataset.id, "completed") if dataset else None
+        if saved is None:
+            raise HTTPException(503, "The synthetic demo is unavailable.")
+
+        config = DetectionConfig.model_validate(saved.config)
+        data = DataProcessingAgent().run(session, dataset.id)
+        anomaly = AnomalyDetectionAgent().run(data, config)
+        graph = GraphAnalysisAgent().run(data, config)
+        patterns = PatternDetectionAgent().run(data, config)
+        risk = RiskAssessmentAgent().run(data, anomaly, graph, patterns, config)
+        return {**risk.summary, "investigation_summary": InvestigationAgent().run(risk)}
 
     for router in (datasets_router, analysis_router, agents_router, reports_router, workspace_router):
         app.include_router(router, prefix="/api")

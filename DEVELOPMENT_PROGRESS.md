@@ -196,3 +196,5 @@ D:\Money Laundering Detector\
 - Added supervised AI review ranking with separate chronological evaluation, equal-budget comparison and gated score publication. On the fresh 45,000-transfer IBM synthetic holdout, the blended ranking caught 3 of 47 positives at 2,250 reviews versus 2 for Hybrid. The production build, 25 backend tests, 2 frontend tests and 8 Edge tests passed.
 
 - Prepared a password-free Vercel demo with a separate synthetic snapshot and read-only API. Verified the public dashboard, write rejection, dataset preview, interactive network, a saved investigation and PDF download in Edge. The full local workspace passed all 35 tests and the production build.
+
+- Restored the public dashboard controls for reloading the bundled synthetic sample and rerunning its six analysis agents. The Edge smoke test confirmed 138 scored transactions, 66 flagged transfers and blocked uploads.
