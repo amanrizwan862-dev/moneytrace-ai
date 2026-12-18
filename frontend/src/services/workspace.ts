@@ -1,5 +1,5 @@
 import type { Evaluation, ScoredTransaction } from './analysis'
-import type { ProviderStatus } from './agents'
+import type { CaseSubject, ProviderStatus } from './agents'
 
 export interface DateRange { from_date?: string; to_date?: string }
 export interface NetworkFilters extends DateRange { min_amount?: string; account?: string; flagged_only?: string }
@@ -74,8 +74,11 @@ export const getAnalytics = (dataset: string, filters: DateRange = {}) =>
 export const listReports = (dataset: string) => request<Report[]>('/reports' + queryString({ dataset_id: dataset }))
 export const generateReport = (dataset_id: string, kind: string, format: Report['format'], case_id?: string) =>
   request<Report>('/reports/generate', 'POST', { dataset_id, kind, format, case_id })
-export const generatePublicDemoReport = async (dataset_id: string, kind: string, format: Report['format'], case_id?: string) =>
-  (await workspaceResponse('/public-demo/reports', 'POST', { dataset_id, kind, format, case_id })).blob()
+export const generatePublicDemoReport = async (
+  dataset_id: string, kind: string, format: Report['format'], case_id?: string, case_subject?: CaseSubject,
+) => (await workspaceResponse('/public-demo/reports', 'POST', {
+  dataset_id, kind, format, ...(case_subject ? { case_subject } : { case_id }),
+})).blob()
 export const reportDownload = (id: string) => '/api/reports/' + encodeURIComponent(id) + '/download'
 export const loadSettings = () => request<Settings>('/settings')
 export const saveDetection = (detection: Settings['detection']) =>

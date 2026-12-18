@@ -5,7 +5,8 @@ import AgentStages from '../components/AgentStages'
 import { AnalysisPanel, detectionNames } from '../components/AnalysisResults'
 import { useAnalysis } from '../hooks/useAnalysis'
 import {
-  askCase, getCase, getProviderStatus, listCases, openCase, setCaseStatus,
+  askCase, askDemoCase, getCase, getDemoCase, getProviderStatus, listCases, listDemoCases,
+  openCase, openDemoCase, setCaseStatus, setDemoCaseStatus,
   type CaseAnswer, type CaseItem, type InvestigationCase, type ProviderStatus,
 } from '../services/agents'
 import { getScoredAccounts, getScoredTransactions, type ScoredAccount, type ScoredTransaction } from '../services/analysis'
@@ -13,8 +14,7 @@ import { AnalysisFeedback, RunAnalysisButton } from './DetectionPages'
 
 const suggestions = ['Why was this flagged?', 'Which accounts are connected?', 'Summarize the movement of funds.']
 
-function CaseDetail({ current, busy, onStatus, onQuestion, publicDemo = false }: {
-  publicDemo?: boolean
+function CaseDetail({ current, busy, onStatus, onQuestion }: {
   current: InvestigationCase
   busy: boolean
   onStatus: () => void
@@ -53,9 +53,9 @@ function CaseDetail({ current, busy, onStatus, onQuestion, publicDemo = false }:
             <h2>{current.title}</h2>
             <p className="dataset-muted">Created {new Date(current.created_at_ms).toLocaleString()} · {current.status}</p>
           </div>
-          {!publicDemo && <button className="workspace-action" disabled={busy} onClick={onStatus}>
+          <button className="workspace-action" disabled={busy} onClick={onStatus}>
             {current.status === 'open' ? 'Mark reviewed' : 'Reopen case'}
-          </button>}
+          </button>
         </header>
         <span className={`risk-pill risk-${focus.risk_band}`}><ShieldAlert size={14} aria-hidden="true" /> {focus.risk_score}/100 · {focus.risk_band}</span>
         <p>{current.report.summary}</p>
@@ -107,7 +107,7 @@ function CaseDetail({ current, busy, onStatus, onQuestion, publicDemo = false }:
           </div>
         )}
       </AnalysisPanel>
-      {!publicDemo && <AnalysisPanel title="Ask about this case">
+      <AnalysisPanel title="Ask about this case">
         <div className="case-suggestions">
           {suggestions.map((text) => (
             <button type="button" className="workspace-action" key={text} disabled={asking} onClick={() => void ask(text)}>
@@ -128,13 +128,13 @@ function CaseDetail({ current, busy, onStatus, onQuestion, publicDemo = false }:
             {!!reply.evidence_ids.length && <small>Evidence {reply.evidence_ids.join(', ')}</small>}
           </div>
         )}
-      </AnalysisPanel>}
+      </AnalysisPanel>
     </div>
   )
 }
 
 export default function InvestigationPage({ publicDemo = false }: { publicDemo?: boolean }) {
-  const state = useAnalysis()
+  const state = useAnalysis(publicDemo)
   const [params] = useSearchParams()
   const directTarget = params.get('target') ?? ''
   const directKind = params.get('kind') === 'account' ? 'account' : 'transaction'
@@ -159,7 +159,7 @@ export default function InvestigationPage({ publicDemo = false }: { publicDemo?:
     setError('')
     Promise.all([
       getScoredTransactions(datasetId, 0, false, 100), getScoredAccounts(datasetId, 0, 100),
-      listCases(datasetId), getProviderStatus(),
+      (publicDemo ? listDemoCases : listCases)(datasetId), getProviderStatus(),
     ]).then(async ([transactionPage, accountPage, caseList, providerStatus]) => {
       if (!active) return
       setTransactions(transactionPage.items)
@@ -167,7 +167,7 @@ export default function InvestigationPage({ publicDemo = false }: { publicDemo?:
       setCases(caseList)
       setProvider(providerStatus)
       if (publicDemo && caseList.length) {
-        const demoCase = await getCase(datasetId, caseList[0].id)
+        const demoCase = await getDemoCase(datasetId, caseList[0].id)
         if (active) setCurrent(demoCase)
       }
     }).catch((cause: Error) => { if (active) setError(cause.message) })
@@ -191,7 +191,9 @@ export default function InvestigationPage({ publicDemo = false }: { publicDemo?:
     event.preventDefault()
     if (!datasetId || !target) return
     void perform(async () => {
-      const created = await openCase(datasetId, targetType, target, useGemini)
+      const created = publicDemo
+        ? await openDemoCase(datasetId, targetType, target)
+        : await openCase(datasetId, targetType, target, useGemini)
       setCases((previous) => [created, ...previous])
       setCurrent(created)
     })
@@ -200,10 +202,10 @@ export default function InvestigationPage({ publicDemo = false }: { publicDemo?:
   return (
     <>
       <div className="workspace-title">
-        <div><h1>Investigation Center</h1><p>{publicDemo ? 'Explore the saved synthetic case and six-agent findings.' : 'Review agent findings and open a case from the selected dataset.'}</p></div>
-        {!publicDemo && (datasetId
+        <div><h1>Investigation Center</h1><p>{publicDemo ? 'Open a synthetic transaction or account case. Your cases are saved in this browser tab.' : 'Review agent findings and open a case from the selected dataset.'}</p></div>
+        {datasetId
           ? <RunAnalysisButton busy={state.busy} repeat={Boolean(state.result)} onClick={() => void state.runAnalysis()} />
-          : <Link className="workspace-action" to="/datasets">Datasets</Link>)}
+          : <Link className="workspace-action" to="/datasets">Datasets</Link>}
       </div>
       {state.selection?.is_demo && <p className="dataset-feedback"><span className="demo-tag">Synthetic demo</span> Fictional sample transactions</p>}
       <AnalysisFeedback state={state} />
@@ -213,7 +215,7 @@ export default function InvestigationPage({ publicDemo = false }: { publicDemo?:
           <AnalysisPanel title="Agent execution">
             <AgentStages stages={state.agentStages} />
           </AnalysisPanel>
-          {!publicDemo && datasetId && completedRunId && (
+          {datasetId && completedRunId && (
             <AnalysisPanel title="Open a case">
               <form className="investigation-form" onSubmit={create}>
                 <label htmlFor="case-target-type">Subject type</label>
@@ -258,7 +260,8 @@ export default function InvestigationPage({ publicDemo = false }: { publicDemo?:
                   {cases.map((item) => (
                     <li key={item.id}>
                       <button className="workspace-action" disabled={busy} aria-pressed={current?.id === item.id}
-                        onClick={() => datasetId && void perform(async () => setCurrent(await getCase(datasetId, item.id)))}>
+                        onClick={() => datasetId && void perform(async () =>
+                          setCurrent(await (publicDemo ? getDemoCase : getCase)(datasetId, item.id)))}>
                         <span>{item.title}<small>{item.status}</small></span>
                         <ArrowRight size={14} aria-hidden="true" />
                       </button>
@@ -268,19 +271,22 @@ export default function InvestigationPage({ publicDemo = false }: { publicDemo?:
           </AnalysisPanel>
         </aside>
         {current && datasetId ? (
-          <CaseDetail key={current.id} current={current} busy={busy} publicDemo={publicDemo}
+          <CaseDetail key={current.id} current={current} busy={busy}
             onStatus={() => void perform(async () => {
-              const updated = await setCaseStatus(datasetId, current.id, current.status === 'open' ? 'reviewed' : 'open')
+              const status = current.status === 'open' ? 'reviewed' : 'open'
+              const updated = publicDemo
+                ? setDemoCaseStatus(datasetId, current, status)
+                : await setCaseStatus(datasetId, current.id, status)
               setCurrent(updated)
               setCases((items) => items.map((item) => item.id === updated.id ? updated : item))
             })}
-            onQuestion={(text) => askCase(datasetId, current.id, text)}
+            onQuestion={(text) => (publicDemo ? askDemoCase : askCase)(datasetId, current.id, text)}
           />
         ) : (
           <div className="investigation-empty">
             <FileSearch size={33} aria-hidden="true" />
             <h2>{completedRunId ? 'Choose a case to review' : 'Analysis results required'}</h2>
-            <p>{publicDemo ? 'Select the saved demo case from the queue.' : completedRunId ? 'Open a saved case or start an investigation from a scored subject.' : 'Select a dataset and complete analysis to open a case.'}</p>
+            <p>{completedRunId ? 'Open a saved case or start an investigation from a scored subject.' : 'Select a dataset and complete analysis to open a case.'}</p>
           </div>
         )}
       </div>

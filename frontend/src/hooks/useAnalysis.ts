@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { getAnalysisResult, getAnalysisStatus, startAnalysis, type AnalysisResult, type AnalysisRun } from '../services/analysis'
+import { getAnalysisResult, getAnalysisStatus, runPublicDemoAnalysis, startAnalysis, type AnalysisResult, type AnalysisRun, type AnalysisSummary } from '../services/analysis'
 import { listDatasets, type Dataset } from '../services/datasets'
 
 import { getAgentTimeline, type AgentStage } from '../services/agents'
 
-export function useAnalysis() {
+export function useAnalysis(publicDemo = false) {
   const [revision, setRevision] = useState(0)
   const [selection, setSelection] = useState<Dataset | null>()
   const [run, setRun] = useState<AnalysisRun | null>(null)
@@ -12,6 +12,7 @@ export function useAnalysis() {
   const [starting, setStarting] = useState(false)
   const [agentStages, setAgentStages] = useState<AgentStage[]>([])
   const [error, setError] = useState('')
+  const [demoSummary, setDemoSummary] = useState<AnalysisSummary>()
   const activeRunId = run?.status === 'queued' || run?.status === 'running' ? run.id : undefined
 
   useEffect(() => {
@@ -88,6 +89,10 @@ export function useAnalysis() {
     setStarting(true)
     setError('')
     try {
+      if (publicDemo) {
+        setDemoSummary(await runPublicDemoAnalysis())
+        return
+      }
       const accepted = await startAnalysis(selection.id)
       setAgentStages([])
       setRun(accepted)
@@ -99,7 +104,7 @@ export function useAnalysis() {
   }
 
   return {
-    selection, result, run, error, agentStages, busy: starting || Boolean(activeRunId), runAnalysis,
+    selection, result, run, error, agentStages, demoSummary, busy: starting || Boolean(activeRunId), runAnalysis,
     reload: () => setRevision((previous) => previous + 1),
   }
 }

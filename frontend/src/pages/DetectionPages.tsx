@@ -13,8 +13,13 @@ export function RunAnalysisButton({ busy, repeat, onClick }: { busy: boolean; re
 }
 
 export function AnalysisFeedback({ state }: { state: ReturnType<typeof useAnalysis> }) {
+  const demo = state.demoSummary
   return (
     <>
+      {demo && !state.busy && !state.error && <p className="dataset-feedback" role="status">
+        Demo analysis complete. {demo.total_transactions.toLocaleString()} transactions analyzed.
+        {' '}{demo.method_counts.hybrid.toLocaleString()} flagged for review.
+      </p>}
       {state.error && <p className="dataset-feedback error" role="alert">{state.error}</p>}
       {state.busy && <p className="dataset-feedback" role="status">
         {state.run?.status === 'queued' ? 'Analysis queued.' : 'Analyzing transactions and building risk evidence.'}
@@ -37,7 +42,7 @@ const titles = {
 } as const
 
 export default function DetectionPage({ kind, publicDemo = false }: { kind: keyof typeof titles; publicDemo?: boolean }) {
-  const state = useAnalysis()
+  const state = useAnalysis(publicDemo)
   const [searchParams] = useSearchParams()
   const query = (searchParams.get('query') ?? '').slice(0, 255)
   const recentAlerts = searchParams.get('state') === 'flagged' && searchParams.get('sort') === 'latest'
@@ -79,9 +84,9 @@ export default function DetectionPage({ kind, publicDemo = false }: { kind: keyo
     <>
       <div className="workspace-title">
         <div><h1>{title}</h1><p>{description}</p></div>
-        {!publicDemo && (selection
+        {selection
           ? <RunAnalysisButton busy={state.busy} repeat={Boolean(result)} onClick={() => void state.runAnalysis()} />
-          : <Link className="workspace-action" to="/datasets">Datasets</Link>)}
+          : <Link className="workspace-action" to="/datasets">Datasets</Link>}
       </div>
       <AnalysisFeedback state={state} />
       {content}

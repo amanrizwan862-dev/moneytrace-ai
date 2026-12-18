@@ -39,7 +39,7 @@ def list_reports(dataset_id: str, user: User = Depends(current_user), session: S
     return [report_info(row) for row in rows]
 
 
-def render_report(session: Session, dataset, payload: ReportRequest):
+def render_report(session: Session, dataset, payload: ReportRequest, *, case=None):
     from app.services.reports import build_report_data, render_csv, render_pdf
 
     if dataset.status != "ready":
@@ -47,7 +47,7 @@ def render_report(session: Session, dataset, payload: ReportRequest):
     run = latest(session, dataset.id, "completed")
     limit = 10_000 if payload.format == "csv" else 200
     try:
-        data = build_report_data(session, dataset, run, payload.kind, payload.case_id, limit)
+        data = build_report_data(session, dataset, run, payload.kind, payload.case_id, limit, case=case)
     except LookupError as error:
         raise HTTPException(422, str(error)) from error
     return data.title, (render_csv if payload.format == "csv" else render_pdf)(data)

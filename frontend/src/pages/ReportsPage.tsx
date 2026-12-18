@@ -4,7 +4,7 @@ import { Download } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AnalysisPanel } from '../components/AnalysisResults'
 import { useAnalysis } from '../hooks/useAnalysis'
-import { listCases, type CaseItem } from '../services/agents'
+import { demoCaseSubject, listCases, listDemoCases, type CaseItem } from '../services/agents'
 import { generatePublicDemoReport, generateReport, listReports, reportDownload, type Report } from '../services/workspace'
 
 const kinds = {
@@ -50,14 +50,14 @@ export default function ReportsPage({ publicDemo = false }: { publicDemo?: boole
   useEffect(() => {
     if (!id) return
     let active = true
-    Promise.all([listReports(id), listCases(id)]).then(([items, stored]) => {
+    Promise.all([listReports(id), (publicDemo ? listDemoCases : listCases)(id)]).then(([items, stored]) => {
       if (active) {
         setReports((current) => [...current.filter((item) => item.file && item.dataset_id === id), ...items])
         setCases(stored)
       }
     }).catch((failure: Error) => { if (active) setError(failure.message) })
     return () => { active = false }
-  }, [id])
+  }, [id, publicDemo])
 
   async function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -68,7 +68,7 @@ export default function ReportsPage({ publicDemo = false }: { publicDemo?: boole
     try {
       const selectedCase = kind === 'investigation' ? caseId : undefined
       const created: ReportEntry = publicDemo ? {
-        file: await generatePublicDemoReport(id, kind, format, selectedCase),
+        file: await generatePublicDemoReport(id, kind, format, selectedCase, selectedCase ? demoCaseSubject(id, selectedCase) : undefined),
         id: crypto.randomUUID(), dataset_id: id, kind, format, title: kinds[kind], created_at_ms: Date.now(),
       } : await generateReport(id, kind, format, selectedCase)
       setReports((items) => [created, ...items])

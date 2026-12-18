@@ -200,3 +200,5 @@ D:\Money Laundering Detector\
 - Restored the public dashboard controls for reloading the bundled synthetic sample and rerunning its six analysis agents. The Edge smoke test confirmed 138 scored transactions, 66 flagged transfers and blocked uploads.
 
 - Restored the report generator for the password-free public demo. All six report types passed API checks in both formats. Edge generated and downloaded a new investigation PDF and dataset quality CSV while preserving the existing synthetic report history.
+
+- Restored anonymous synthetic case creation, evidence Q&A, review and reopen, analysis reruns across the detection pages, and PDF and CSV exports from new demo cases. Verified per-tab case isolation across fresh Edge contexts.

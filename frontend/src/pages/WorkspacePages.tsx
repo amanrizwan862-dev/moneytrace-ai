@@ -12,7 +12,6 @@ import AgentStages from '../components/AgentStages'
 import MoneyFlowPreview from '../components/MoneyFlowPreview'
 import CountryFlag from '../components/CountryFlag'
 import { useAnalysis } from '../hooks/useAnalysis'
-import { runPublicDemoAnalysis, type AnalysisSummary } from '../services/analysis'
 import { AnalysisFeedback, RunAnalysisButton } from './DetectionPages'
 
 const VolumeChart = lazy(() => import('../components/WorkspaceCharts').then(({ VolumeChart }) => ({ default: VolumeChart })))
@@ -36,25 +35,10 @@ function MetricSpark({ series, label }: { series: number[]; label: string }) {
 }
 
 export function Dashboard({ publicDemo = false }: { publicDemo?: boolean }) {
-  const state = useAnalysis()
+  const state = useAnalysis(publicDemo)
   const navigate = useNavigate()
   const [ranking, setRanking] = useState<'countries' | 'accounts'>('countries')
   const [orbPaused, setOrbPaused] = useState(false)
-  const [demoSummary, setDemoSummary] = useState<AnalysisSummary>()
-  const [demoRunning, setDemoRunning] = useState(false)
-  const [demoError, setDemoError] = useState('')
-
-  async function runDemo() {
-    setDemoRunning(true)
-    setDemoError('')
-    try {
-      setDemoSummary(await runPublicDemoAnalysis())
-    } catch (failure) {
-      setDemoError(failure instanceof Error ? failure.message : 'The demo analysis failed.')
-    } finally {
-      setDemoRunning(false)
-    }
-  }
 
   function searchTransactions(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -62,7 +46,7 @@ export function Dashboard({ publicDemo = false }: { publicDemo?: boolean }) {
     if (query) navigate('/transactions?' + new URLSearchParams({ query }))
   }
   const { selection, result, error } = state
-  const summary = demoSummary ?? result?.summary
+  const summary = state.demoSummary ?? result?.summary
   const { data, loading, error: analyticsError } = useWorkspaceAnalytics(selection?.id, result?.run.id)
   const totals = Object.entries(summary?.volumes ?? {})
   const trend = data?.timeline ?? []
@@ -91,9 +75,7 @@ export function Dashboard({ publicDemo = false }: { publicDemo?: boolean }) {
         <div className="analysis-actions">
           <Link className="workspace-action" to="/datasets"><Database size={14} /> Datasets</Link>
           <DemoLauncher onReady={state.reload} publicDemo={publicDemo} />
-          {publicDemo
-            ? <RunAnalysisButton busy={demoRunning} repeat onClick={() => void runDemo()} />
-            : selection && <RunAnalysisButton busy={state.busy} repeat={Boolean(result)} onClick={() => void state.runAnalysis()} />}
+          {selection && <RunAnalysisButton busy={state.busy} repeat={Boolean(result)} onClick={() => void state.runAnalysis()} />}
         </div>
       </div>
 
@@ -104,13 +86,6 @@ export function Dashboard({ publicDemo = false }: { publicDemo?: boolean }) {
         <span className={summary ? 'command-ready' : 'command-pending'}>{summary ? 'Analysis complete' : selection ? 'Ready for analysis' : 'Select or import a dataset'}</span>
       </section>
       <AnalysisFeedback state={state} />
-      {demoError && <p className="dataset-feedback error" role="alert">{demoError}</p>}
-      {demoRunning
-        ? <p className="dataset-feedback" role="status">Analyzing synthetic transactions and building risk evidence.</p>
-        : demoSummary && !demoError && <p className="dataset-feedback" role="status">
-          Demo analysis complete. {demoSummary.total_transactions.toLocaleString()} transactions analyzed.
-          {' '}{demoSummary.method_counts.hybrid.toLocaleString()} flagged for review.
-        </p>}
 
       <section className="metric-row" aria-label="Key metrics">
         {metrics.map(({ label, value, icon: Icon, tone, caption, series, seriesLabel }) => (

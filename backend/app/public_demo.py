@@ -3,28 +3,56 @@
 import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
+from uuid import uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import NullPool
 
+from app.agents.investigation import answer_question, build_report
 from app.analysis.contracts import DetectionConfig
-from app.api.routes.agents import router as agents_router
+from app.analysis.run_timing import timestamp_ms
+from app.api.routes.agents import (
+    CaseQuestion, CaseSubject, case_info, prepare_case, resolve_case, router as agents_router,
+)
 from app.api.routes.analysis import latest, router as analysis_router
 from app.api.routes.auth import current_user, database
 from app.api.routes.datasets import DEMO_KEY, router as datasets_router
 from app.api.routes.reports import ReportRequest, render_report, report_attachment, router as reports_router
 from app.api.routes.workspace import router as workspace_router
 from app.core.config import PROJECT_ROOT, Settings
-from app.database.models import Dataset, User
+from app.database.models import Dataset, InvestigationCase, User
 
 
 SNAPSHOT = PROJECT_ROOT / "deploy" / "public-demo.sqlite3"
 GUEST_EMAIL = "public-reviewer@moneytrace-demo.org"
 RUN_PATH = "/api/public-demo/run"
 REPORT_PATH = "/api/public-demo/reports"
+CASE_PATH = "/api/public-demo/cases"
+QUESTION_PATH = "/api/public-demo/cases/question"
+
+
+class DemoCaseRequest(CaseSubject):
+    dataset_id: str = Field(min_length=32, max_length=32)
+
+
+class DemoQuestion(CaseQuestion):
+    dataset_id: str = Field(min_length=32, max_length=32)
+    case_id: str | None = Field(default=None, min_length=32, max_length=32)
+    case_subject: CaseSubject | None = None
+
+    @model_validator(mode="after")
+    def validate_case(self):
+        if (self.case_id is None) == (self.case_subject is None):
+            raise ValueError("Choose one case to ask about.")
+        return self
+
+
+class DemoReportRequest(ReportRequest):
+    case_subject: CaseSubject | None = None
 
 
 def create_public_demo(snapshot: Path = SNAPSHOT) -> FastAPI:
@@ -54,7 +82,7 @@ def create_public_demo(snapshot: Path = SNAPSHOT) -> FastAPI:
 
     @app.middleware("http")
     async def readonly(request: Request, call_next):
-        is_demo_action = request.method == "POST" and request.url.path in {RUN_PATH, REPORT_PATH}
+        is_demo_action = request.method == "POST" and request.url.path in {RUN_PATH, REPORT_PATH, CASE_PATH, QUESTION_PATH}
         if request.method not in {"GET", "HEAD"} and not is_demo_action:
             return JSONResponse({"detail": "The public demo is read-only."}, status_code=405,
                                 headers={"Allow": "GET, HEAD"})
@@ -76,14 +104,47 @@ def create_public_demo(snapshot: Path = SNAPSHOT) -> FastAPI:
             raise HTTPException(503, "The synthetic demo is unavailable.")
         return dataset
 
+    def requested_sample(session: Session, user: User, dataset_id: str) -> Dataset:
+        dataset = sample_dataset(session, user)
+        if dataset_id != dataset.id:
+            raise HTTPException(404, "Dataset not found.")
+        return dataset
+
+    def draft_case(session: Session, dataset_id: str, subject: CaseSubject) -> InvestigationCase:
+        run_id, title, findings = prepare_case(session, dataset_id, subject)
+        return InvestigationCase(
+            id=uuid4().hex, dataset_id=dataset_id, run_id=run_id, title=title, status="open",
+            target_type=subject.target_type, target=subject.target, created_at_ms=timestamp_ms(),
+            findings=findings, report=build_report(findings, False, app.state.settings),
+        )
+
+    @app.post(CASE_PATH, status_code=201)
+    def open_demo_case(
+        payload: DemoCaseRequest, user: User = Depends(current_user), session: Session = Depends(database),
+    ):
+        dataset = requested_sample(session, user, payload.dataset_id)
+        return case_info(draft_case(session, dataset.id, payload), full=True)
+
+    @app.post(QUESTION_PATH)
+    def ask_demo_case(
+        payload: DemoQuestion, user: User = Depends(current_user), session: Session = Depends(database),
+    ):
+        dataset = requested_sample(session, user, payload.dataset_id)
+        if payload.case_subject is not None:
+            _, _, findings = prepare_case(session, dataset.id, payload.case_subject)
+        else:
+            findings = resolve_case(session, dataset.id, payload.case_id).findings
+        return answer_question(findings, payload.question.strip())
+
     @app.post(REPORT_PATH)
     def generate_demo_report(
-        payload: ReportRequest, user: User = Depends(current_user), session: Session = Depends(database),
+        payload: DemoReportRequest, user: User = Depends(current_user), session: Session = Depends(database),
     ):
-        dataset = sample_dataset(session, user)
-        if payload.dataset_id != dataset.id:
-            raise HTTPException(404, "Dataset not found.")
-        _, content = render_report(session, dataset, payload)
+        dataset = requested_sample(session, user, payload.dataset_id)
+        case = None
+        if payload.kind == "investigation" and payload.case_subject is not None:
+            case = draft_case(session, dataset.id, payload.case_subject)
+        _, content = render_report(session, dataset, payload, case=case)
         return report_attachment(content, payload.format, f"moneytrace-{payload.kind}-demo.{payload.format}")
 
     @app.post(RUN_PATH)

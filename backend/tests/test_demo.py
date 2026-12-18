@@ -138,3 +138,42 @@ def test_public_demo_generates_fresh_reports_without_saving_them():
         assert demo.post(endpoint, json={**payload, "dataset_id": "0" * 32}).status_code == 404
         assert demo.post("/api/reports/generate", json=payload).status_code == 405
         assert demo.get(history_url).json() == history
+
+
+def test_public_demo_opens_cases_answers_questions_and_exports_evidence():
+    from fastapi.testclient import TestClient
+
+    from app.public_demo import create_public_demo
+
+    with TestClient(create_public_demo()) as demo:
+        dataset_id = demo.get("/api/datasets").json()["selected_id"]
+        agents = f"/api/agents/{dataset_id}"
+        saved = demo.get(agents + "/cases").json()
+        flagged = demo.get(f"/api/analysis/{dataset_id}/transactions?flagged=true&limit=1").json()["items"][0]
+        account = demo.get(f"/api/analysis/{dataset_id}/accounts?limit=1").json()["items"][0]
+        url = "/api/public-demo/cases"
+        for subject in (
+            {"target_type": "transaction", "target": str(flagged["id"])},
+            {"target_type": "account", "target": account["account_identifier"]},
+        ):
+            opened = demo.post(url, json={"dataset_id": dataset_id, **subject})
+            assert opened.status_code == 201, opened.text
+            assert opened.json()["findings"]["evidence"]
+            assert opened.json()["report"]["source"] == "local_template"
+            answer = demo.post(url + "/question", json={
+                "dataset_id": dataset_id, "case_subject": subject, "question": "Why was this flagged?",
+            })
+            assert answer.status_code == 200 and answer.json()["evidence_ids"]
+            exported = demo.post("/api/public-demo/reports", json={
+                "dataset_id": dataset_id, "case_subject": subject, "kind": "investigation", "format": "csv",
+            })
+            assert exported.status_code == 200 and opened.json()["title"] in exported.content.decode("utf-8-sig")
+
+        original_answer = demo.post(url + "/question", json={
+            "dataset_id": dataset_id, "case_id": saved[0]["id"], "question": "Which accounts are connected?",
+        })
+        assert original_answer.status_code == 200 and original_answer.json()["source"] == "case_evidence"
+        assert demo.post(url, json={"dataset_id": "0" * 32, **subject}).status_code == 404
+        assert demo.post(url, json={"dataset_id": dataset_id, "target_type": "account", "target": "absent"}).status_code == 404
+        assert demo.post(agents + "/investigate", json=subject).status_code == 405
+        assert demo.get(agents + "/cases").json() == saved

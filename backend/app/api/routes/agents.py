@@ -21,9 +21,12 @@ router = APIRouter(prefix="/agents", tags=["agents"])
 writes = [Depends(require_same_origin)]
 
 
-class CaseRequest(BaseModel):
+class CaseSubject(BaseModel):
     target_type: Literal["transaction", "account"]
     target: str = Field(min_length=1, max_length=255)
+
+
+class CaseRequest(CaseSubject):
     use_gemini: bool = False
 
 
@@ -84,20 +87,24 @@ def resolve_case(session, dataset_id, case_id):
     return record
 
 
+def prepare_case(session: Session, dataset_id: str, subject: CaseSubject):
+    run = latest(session, dataset_id, "completed")
+    if run is None:
+        raise HTTPException(409, "Complete a dataset analysis before opening a case.")
+    try:
+        title, findings = case_findings(session, dataset_id, run.id, subject.target_type, subject.target)
+    except TargetUnavailable as error:
+        raise HTTPException(404, "The selected subject was not found in this analysis.") from error
+    return run.id, title, findings
+
+
 @router.post("/{dataset_id}/investigate", status_code=201, dependencies=writes)
 def investigate(
     dataset_id: str, payload: CaseRequest, request: Request,
     user: User = Depends(current_user), session: Session = Depends(database),
 ):
     owned_dataset(dataset_id, user.id, session)
-    run = latest(session, dataset_id, "completed")
-    if run is None:
-        raise HTTPException(409, "Complete a dataset analysis before opening a case.")
-    try:
-        title, findings = case_findings(session, dataset_id, run.id, payload.target_type, payload.target)
-    except TargetUnavailable as error:
-        raise HTTPException(404, "The selected subject was not found in this analysis.") from error
-    run_id = run.id
+    run_id, title, findings = prepare_case(session, dataset_id, payload)
     user_id = user.id
     session.rollback()
     report = build_report(findings, payload.use_gemini, request.app.state.settings)

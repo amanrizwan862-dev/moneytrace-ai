@@ -38,7 +38,7 @@ class ReportData:
     notes: list[str] = field(default_factory=list)
 
 
-def build_report_data(session, dataset, run, kind, case_id, limit):
+def build_report_data(session, dataset, run, kind, case_id, limit, *, case=None):
     notes = ["Synthetic demo data. The records and labels are fictional."] if dataset.demo_key else []
     run_id = run.id if run else "Unavailable"
     if kind == "transactions":
@@ -85,7 +85,10 @@ def build_report_data(session, dataset, run, kind, case_id, limit):
         notes.append(f"{graph['account_count']} accounts and {graph['edge_count']} transfers across {graph['weak_components']} connected groups.")
         notes.append(f"{graph['cyclic_components']} connected components contain directed cycles. Listing up to {limit:,} source records with network evidence.")
     elif kind == "investigation":
-        case = session.scalar(select(InvestigationCase).where(InvestigationCase.dataset_id == dataset.id, InvestigationCase.id == case_id))
+        if case is None:
+            case = session.scalar(select(InvestigationCase).where(
+                InvestigationCase.dataset_id == dataset.id, InvestigationCase.id == case_id,
+            ))
         if case is None:
             raise LookupError("Select a saved investigation case for this dataset.")
         run_id = case.run_id
