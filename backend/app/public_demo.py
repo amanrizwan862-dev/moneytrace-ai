@@ -15,7 +15,7 @@ from app.api.routes.agents import router as agents_router
 from app.api.routes.analysis import latest, router as analysis_router
 from app.api.routes.auth import current_user, database
 from app.api.routes.datasets import DEMO_KEY, router as datasets_router
-from app.api.routes.reports import router as reports_router
+from app.api.routes.reports import ReportRequest, render_report, report_attachment, router as reports_router
 from app.api.routes.workspace import router as workspace_router
 from app.core.config import PROJECT_ROOT, Settings
 from app.database.models import Dataset, User
@@ -24,6 +24,7 @@ from app.database.models import Dataset, User
 SNAPSHOT = PROJECT_ROOT / "deploy" / "public-demo.sqlite3"
 GUEST_EMAIL = "public-reviewer@moneytrace-demo.org"
 RUN_PATH = "/api/public-demo/run"
+REPORT_PATH = "/api/public-demo/reports"
 
 
 def create_public_demo(snapshot: Path = SNAPSHOT) -> FastAPI:
@@ -53,8 +54,8 @@ def create_public_demo(snapshot: Path = SNAPSHOT) -> FastAPI:
 
     @app.middleware("http")
     async def readonly(request: Request, call_next):
-        is_demo_run = request.method == "POST" and request.url.path == RUN_PATH
-        if request.method not in {"GET", "HEAD"} and not is_demo_run:
+        is_demo_action = request.method == "POST" and request.url.path in {RUN_PATH, REPORT_PATH}
+        if request.method not in {"GET", "HEAD"} and not is_demo_action:
             return JSONResponse({"detail": "The public demo is read-only."}, status_code=405,
                                 headers={"Allow": "GET, HEAD"})
         return await call_next(request)
@@ -67,6 +68,24 @@ def create_public_demo(snapshot: Path = SNAPSHOT) -> FastAPI:
     def health():
         return {"status": "ok", "mode": "public-demo"}
 
+    def sample_dataset(session: Session, user: User) -> Dataset:
+        dataset = session.scalar(select(Dataset).where(
+            Dataset.owner_id == user.id, Dataset.demo_key == DEMO_KEY, Dataset.status == "ready",
+        ))
+        if dataset is None:
+            raise HTTPException(503, "The synthetic demo is unavailable.")
+        return dataset
+
+    @app.post(REPORT_PATH)
+    def generate_demo_report(
+        payload: ReportRequest, user: User = Depends(current_user), session: Session = Depends(database),
+    ):
+        dataset = sample_dataset(session, user)
+        if payload.dataset_id != dataset.id:
+            raise HTTPException(404, "Dataset not found.")
+        _, content = render_report(session, dataset, payload)
+        return report_attachment(content, payload.format, f"moneytrace-{payload.kind}-demo.{payload.format}")
+
     @app.post(RUN_PATH)
     def run_demo(user: User = Depends(current_user), session: Session = Depends(database)):
         from app.agents.pipeline import (
@@ -74,10 +93,8 @@ def create_public_demo(snapshot: Path = SNAPSHOT) -> FastAPI:
             PatternDetectionAgent, RiskAssessmentAgent,
         )
 
-        dataset = session.scalar(select(Dataset).where(
-            Dataset.owner_id == user.id, Dataset.demo_key == DEMO_KEY, Dataset.status == "ready",
-        ))
-        saved = latest(session, dataset.id, "completed") if dataset else None
+        dataset = sample_dataset(session, user)
+        saved = latest(session, dataset.id, "completed")
         if saved is None:
             raise HTTPException(503, "The synthetic demo is unavailable.")
 

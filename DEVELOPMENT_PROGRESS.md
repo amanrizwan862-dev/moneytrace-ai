@@ -198,3 +198,5 @@ D:\Money Laundering Detector\
 - Prepared a password-free Vercel demo with a separate synthetic snapshot and read-only API. Verified the public dashboard, write rejection, dataset preview, interactive network, a saved investigation and PDF download in Edge. The full local workspace passed all 35 tests and the production build.
 
 - Restored the public dashboard controls for reloading the bundled synthetic sample and rerunning its six analysis agents. The Edge smoke test confirmed 138 scored transactions, 66 flagged transfers and blocked uploads.
+
+- Restored the report generator for the password-free public demo. All six report types passed API checks in both formats. Edge generated and downloaded a new investigation PDF and dataset quality CSV while preserving the existing synthetic report history.

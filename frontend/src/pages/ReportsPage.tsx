@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { AnalysisPanel } from '../components/AnalysisResults'
 import { useAnalysis } from '../hooks/useAnalysis'
 import { listCases, type CaseItem } from '../services/agents'
-import { generateReport, listReports, reportDownload, type Report } from '../services/workspace'
+import { generatePublicDemoReport, generateReport, listReports, reportDownload, type Report } from '../services/workspace'
 
 const kinds = {
   transactions: 'Transaction Analysis Report',
@@ -16,10 +16,29 @@ const kinds = {
   evaluation: 'Model Evaluation Report',
 }
 
+type ReportEntry = Report & { file?: Blob }
+
+function ReportFileLink({ report }: { report: ReportEntry }) {
+  const [url, setUrl] = useState<string>()
+
+  useEffect(() => {
+    if (!report.file) return
+    const objectUrl = URL.createObjectURL(report.file)
+    setUrl(objectUrl)
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [report.file])
+
+  if (report.file && !url) return null
+  return <a className="workspace-action" href={report.file ? url : reportDownload(report.id)}
+    download={report.file ? `moneytrace-${report.kind}-demo.${report.format}` : true}>
+    <Download size={15} aria-hidden="true" />Download {report.format.toUpperCase()}
+  </a>
+}
+
 export default function ReportsPage({ publicDemo = false }: { publicDemo?: boolean }) {
   const { selection, result } = useAnalysis()
   const id = selection?.id
-  const [reports, setReports] = useState<Report[]>([])
+  const [reports, setReports] = useState<ReportEntry[]>([])
   const [cases, setCases] = useState<CaseItem[]>([])
   const [kind, setKind] = useState<keyof typeof kinds>('transactions')
   const [format, setFormat] = useState<Report['format']>('pdf')
@@ -32,7 +51,10 @@ export default function ReportsPage({ publicDemo = false }: { publicDemo?: boole
     if (!id) return
     let active = true
     Promise.all([listReports(id), listCases(id)]).then(([items, stored]) => {
-      if (active) { setReports(items); setCases(stored) }
+      if (active) {
+        setReports((current) => [...current.filter((item) => item.file && item.dataset_id === id), ...items])
+        setCases(stored)
+      }
     }).catch((failure: Error) => { if (active) setError(failure.message) })
     return () => { active = false }
   }, [id])
@@ -44,7 +66,11 @@ export default function ReportsPage({ publicDemo = false }: { publicDemo?: boole
     setError('')
     setNotice('')
     try {
-      const created = await generateReport(id, kind, format, kind === 'investigation' ? caseId : undefined)
+      const selectedCase = kind === 'investigation' ? caseId : undefined
+      const created: ReportEntry = publicDemo ? {
+        file: await generatePublicDemoReport(id, kind, format, selectedCase),
+        id: crypto.randomUUID(), dataset_id: id, kind, format, title: kinds[kind], created_at_ms: Date.now(),
+      } : await generateReport(id, kind, format, selectedCase)
       setReports((items) => [created, ...items])
       setNotice(`${created.title} is ready to download.`)
     } catch (cause) {
@@ -56,11 +82,11 @@ export default function ReportsPage({ publicDemo = false }: { publicDemo?: boole
 
   return (
     <>
-      <div className="workspace-title"><div><h1>Reports</h1><p>{publicDemo ? 'Download reports from the saved synthetic analysis.' : 'Generate downloadable reports from saved results and investigation cases.'}</p></div></div>
+      <div className="workspace-title"><div><h1>Reports</h1><p>{publicDemo ? 'Generate PDF and CSV reports from the synthetic demo. New exports stay available while this page is open.' : 'Generate downloadable reports from saved results and investigation cases.'}</p></div></div>
       {selection?.is_demo && <p className="dataset-feedback"><span className="demo-tag">Synthetic demo</span> Fictional sample transactions</p>}
       {error && <p className="dataset-feedback error" role="alert">{error}</p>}
       <SuccessToast message={notice} onDismiss={() => setNotice('')} />
-      {!publicDemo && <AnalysisPanel title="Generate report">
+      <AnalysisPanel title="Generate report">
         {selection ? (
           <form onSubmit={generate} className="workspace-filters">
             <label>Dataset<input readOnly value={selection.filename} /></label>
@@ -80,7 +106,7 @@ export default function ReportsPage({ publicDemo = false }: { publicDemo?: boole
             {kind !== 'quality' && kind !== 'investigation' && !result && <p className="dataset-muted">Run analysis first.</p>}
           </form>
         ) : <Link className="workspace-action" to="/datasets">Select an imported dataset</Link>}
-      </AnalysisPanel>}
+      </AnalysisPanel>
       <div className="secondary-panels">
         <AnalysisPanel title="Report history">
           {reports.length === 0 ? <p className="dataset-muted">No generated reports for this dataset.</p> : (
@@ -90,7 +116,7 @@ export default function ReportsPage({ publicDemo = false }: { publicDemo?: boole
                 <tbody>{reports.map((item) => <tr key={item.id}>
                   <td>{item.title}</td><td>{item.format.toUpperCase()}</td>
                   <td>{new Date(item.created_at_ms).toLocaleString()}</td>
-                  <td><a className="workspace-action" href={reportDownload(item.id)} download><Download size={15} aria-hidden="true" />Download {item.format.toUpperCase()}</a></td>
+                  <td><ReportFileLink report={item} /></td>
                 </tr>)}</tbody>
               </table>
             </div>

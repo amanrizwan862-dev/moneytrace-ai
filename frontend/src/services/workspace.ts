@@ -48,7 +48,7 @@ export function queryString(filters: object) {
   return encoded ? '?' + encoded : ''
 }
 
-async function request<T>(path: string, method = 'GET', payload?: object): Promise<T> {
+async function workspaceResponse(path: string, method = 'GET', payload?: object): Promise<Response> {
   const response = await fetch('/api' + path, {
     method, credentials: 'same-origin', cache: 'no-store',
     headers: payload ? { 'Content-Type': 'application/json' } : undefined,
@@ -60,7 +60,11 @@ async function request<T>(path: string, method = 'GET', payload?: object): Promi
     throw new Error(typeof detail === 'string' ? detail : Array.isArray(detail) && detail[0]?.msg
       ? detail[0].msg : 'The workspace request failed.')
   }
-  return response.json()
+  return response
+}
+
+async function request<T>(path: string, method = 'GET', payload?: object): Promise<T> {
+  return (await workspaceResponse(path, method, payload)).json()
 }
 
 export const getNetwork = (dataset: string, filters: NetworkFilters) =>
@@ -70,6 +74,8 @@ export const getAnalytics = (dataset: string, filters: DateRange = {}) =>
 export const listReports = (dataset: string) => request<Report[]>('/reports' + queryString({ dataset_id: dataset }))
 export const generateReport = (dataset_id: string, kind: string, format: Report['format'], case_id?: string) =>
   request<Report>('/reports/generate', 'POST', { dataset_id, kind, format, case_id })
+export const generatePublicDemoReport = async (dataset_id: string, kind: string, format: Report['format'], case_id?: string) =>
+  (await workspaceResponse('/public-demo/reports', 'POST', { dataset_id, kind, format, case_id })).blob()
 export const reportDownload = (id: string) => '/api/reports/' + encodeURIComponent(id) + '/download'
 export const loadSettings = () => request<Settings>('/settings')
 export const saveDetection = (detection: Settings['detection']) =>

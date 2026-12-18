@@ -39,11 +39,9 @@ def list_reports(dataset_id: str, user: User = Depends(current_user), session: S
     return [report_info(row) for row in rows]
 
 
-@router.post("/generate", status_code=201, dependencies=[Depends(require_same_origin)])
-def generate(payload: ReportRequest, user: User = Depends(current_user), session: Session = Depends(database)):
+def render_report(session: Session, dataset, payload: ReportRequest):
     from app.services.reports import build_report_data, render_csv, render_pdf
 
-    dataset = owned_dataset(payload.dataset_id, user.id, session)
     if dataset.status != "ready":
         raise HTTPException(409, "Import the dataset before generating reports.")
     run = latest(session, dataset.id, "completed")
@@ -52,14 +50,29 @@ def generate(payload: ReportRequest, user: User = Depends(current_user), session
         data = build_report_data(session, dataset, run, payload.kind, payload.case_id, limit)
     except LookupError as error:
         raise HTTPException(422, str(error)) from error
+    return data.title, (render_csv if payload.format == "csv" else render_pdf)(data)
+
+
+@router.post("/generate", status_code=201, dependencies=[Depends(require_same_origin)])
+def generate(payload: ReportRequest, user: User = Depends(current_user), session: Session = Depends(database)):
+    dataset = owned_dataset(payload.dataset_id, user.id, session)
+    title, content = render_report(session, dataset, payload)
     row = GeneratedReport(
-        id=uuid4().hex, dataset_id=dataset.id, title=data.title, kind=payload.kind, format=payload.format,
-        created_at_ms=timestamp_ms(), content=(render_csv if payload.format == "csv" else render_pdf)(data),
+        id=uuid4().hex, dataset_id=dataset.id, title=title, kind=payload.kind, format=payload.format,
+        created_at_ms=timestamp_ms(), content=content,
     )
     session.add(row)
     session.add(AuditLog(user_id=user.id, action="generate_report", dataset_id=dataset.id, timestamp=int(time.time())))
     session.commit()
     return report_info(row)
+
+
+def report_attachment(content: bytes, format: str, filename: str):
+    media = "application/pdf" if format == "pdf" else "text/csv; charset=utf-8"
+    return Response(
+        content, media_type=media,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"},
+    )
 
 
 @router.get("/{report_id}/download")
@@ -68,9 +81,4 @@ def download(report_id: str, user: User = Depends(current_user), session: Sessio
     if row is None:
         raise HTTPException(404, "Report not found.")
     owned_dataset(row.dataset_id, user.id, session)
-    media = "application/pdf" if row.format == "pdf" else "text/csv; charset=utf-8"
-    return Response(
-        row.content, media_type=media,
-        headers={"Content-Disposition": f'attachment; filename="moneytrace-{row.kind}-{row.id[:8]}.{row.format}"',
-                 "Cache-Control": "no-store"},
-    )
+    return report_attachment(row.content, row.format, f"moneytrace-{row.kind}-{row.id[:8]}.{row.format}")

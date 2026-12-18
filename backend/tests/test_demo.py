@@ -103,3 +103,38 @@ def test_public_demo_recomputes_only_the_bundled_sample():
 
         assert demo.post(f"/api/analysis/{dataset}/run").status_code == 405
         assert demo.post("/api/datasets/upload").status_code == 405
+
+
+def test_public_demo_generates_fresh_reports_without_saving_them():
+    from fastapi.testclient import TestClient
+
+    from app.public_demo import create_public_demo
+    from app.services.reports import TITLES
+
+    with TestClient(create_public_demo()) as demo:
+        dataset_id = demo.get("/api/datasets").json()["selected_id"]
+        case_id = demo.get(f"/api/agents/{dataset_id}/cases").json()[0]["id"]
+        history_url = f"/api/reports?dataset_id={dataset_id}"
+        history = demo.get(history_url).json()
+        endpoint = "/api/public-demo/reports"
+
+        for kind, title in TITLES.items():
+            for format in ("pdf", "csv"):
+                report = demo.post(endpoint, json={
+                    "dataset_id": dataset_id, "kind": kind, "format": format, "case_id": case_id,
+                })
+                assert report.status_code == 200, report.text
+                assert report.headers["cache-control"] == "no-store"
+                if format == "pdf":
+                    assert report.headers["content-type"] == "application/pdf"
+                    assert report.content.startswith(b"%PDF") and len(report.content) > 1000
+                else:
+                    assert report.headers["content-type"].startswith("text/csv")
+                    csv_report = report.content.decode("utf-8-sig")
+                    assert title in csv_report and "Synthetic demo data" in csv_report
+
+        payload = {"dataset_id": dataset_id, "kind": "investigation", "format": "pdf", "case_id": "0" * 32}
+        assert demo.post(endpoint, json=payload).status_code == 422
+        assert demo.post(endpoint, json={**payload, "dataset_id": "0" * 32}).status_code == 404
+        assert demo.post("/api/reports/generate", json=payload).status_code == 405
+        assert demo.get(history_url).json() == history

@@ -90,7 +90,7 @@ This command checks the backend, clean migrations, production build, components 
 
 ## Public university demo on Vercel
 
-The public entry opens the workspace without signing in. It serves the bundled synthetic sample, saved analysis, a saved investigation case, and generated PDF/CSV reports through a read-only FastAPI backend. On the dashboard, **Load synthetic demo** reloads the bundled sample and **Run analysis again** recomputes its results through the six analysis agents. The rerun updates the dashboard summary for the current visit. Dataset uploads, saved analysis history, new reports, and changes to cases or settings are available in the full local workspace.
+The public entry opens the workspace without signing in. It serves the bundled synthetic sample, saved analysis, a saved investigation case, and generated PDF/CSV reports through a read-only FastAPI backend. On the dashboard, **Load synthetic demo** reloads the bundled sample and **Run analysis again** recomputes its results through the six analysis agents. The rerun updates the dashboard summary for the current visit. The **Reports** form generates fresh PDFs and CSVs from the synthetic snapshot, with download links available while the Reports page is open. The full local workspace also supports dataset uploads, persistent analysis and report history, and changes to cases or settings.
 
 The Vercel configuration lives at the GitHub repository root. Import the repository in Vercel with the root directory left at the repository root. The configuration builds the Vite frontend and routes API calls to the Python function. The public demo has its own SQLite snapshot and does not read the local project database or use Gemini credentials.
 
